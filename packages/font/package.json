@@ -48,7 +48,7 @@
     "@peculiar/utils": "^4.1.1",
     "bytestreamjs": "^3.0.0",
     "fontjs": "^4.0.0",
-    "pako": "^2.2.0"
+    "pako": "^3.0.3"
   },
   "peerDependencies": {
     "@peculiar/asn1-schema": "^3.0.0"
