@@ -37,7 +37,7 @@
     "canvas": "^3.2.3",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.90.0",
-    "pdfjs-dist": "^3",
+    "pdfjs-dist": "^6",
     "reflect-metadata": "^0.2.2",
     "tsdown": "^0.23.10",
     "typescript": "^6.0.3",
