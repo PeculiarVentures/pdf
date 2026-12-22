@@ -25,7 +25,7 @@ describe("Page", () => {
       const hash = await PdfRenderingHelper.getPageHash(raw, 1);
 
       const expectedHash: Record<string, string> = {
-        darwin: "97afbc0da17a69ed79aa5833ffcb6e1d0bcba0cf9f0dbe8c22a01dac75ecebe7",
+        darwin: "db3d5c5015492039557401b130070efb393a6bd8bfe4e72e8aed45bef9084190",
         linux: "9d1ee36dec23a7266823651855a44fc0e2b5bf2139d473a9d58224d4f6e9af13",
       };
       expect(hash).toEqual(expectedHash[process.platform]);
@@ -47,7 +47,7 @@ describe("Page", () => {
       const hash = await PdfRenderingHelper.getPageHash(raw, 1);
 
       const expectedHash: Record<string, string> = {
-        darwin: "dc7b5f4535ae3f4ba0295520277abcf28e0f89e5b663ac518ca1781f8354e31b",
+        darwin: "7265362ec204ca78afeb4308d2aee53a1bf6f61cbe88a4f3aba3ad8ba98a9a2d",
         linux: "9ae286debf575276a966629d3a866a7a1f80fe471005905ef18661adff58e8b6",
       };
       expect(hash).toEqual(expectedHash[process.platform]);

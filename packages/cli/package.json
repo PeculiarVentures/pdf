@@ -36,12 +36,12 @@
   },
   "homepage": "https://github.com/PeculiarVentures/pdf/tree/main/packages/cli#readme",
   "dependencies": {
-    "@peculiar/asn1-schema": "^3.0.0",
+    "@peculiar/asn1-schema": "^3.1.1",
     "@peculiar/pdf-core": "^2.0.1",
     "@peculiar/pdf-doc": "^2.0.1",
     "@peculiar/webcrypto": "^2.0.0",
     "@peculiar/x509": "^3.1.0",
-    "asn1js": "^4.0.0",
+    "asn1js": "^4.1.0",
     "commander": "^14.0.3",
     "pkijs": "^4.0.0",
     "reflect-metadata": "^0.2.2"

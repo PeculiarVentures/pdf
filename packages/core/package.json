@@ -46,7 +46,7 @@
   },
   "homepage": "https://github.com/PeculiarVentures/pdf/tree/main/packages/core#readme",
   "dependencies": {
-    "@peculiar/utils": "^4.1.0",
+    "@peculiar/utils": "^4.1.1",
     "@types/events": "^3.0.0",
     "events": "^3.3.0",
     "pako": "^2.2.0"

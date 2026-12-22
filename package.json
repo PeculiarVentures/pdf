@@ -35,7 +35,7 @@
     "@types/pako": "^2.0.4",
     "@vitest/coverage-v8": "^5.0.5",
     "canvas": "^3.2.3",
-    "oxfmt": "^0.75.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.90.0",
     "pdfjs-dist": "^3",
     "reflect-metadata": "^0.2.2",

@@ -14,6 +14,7 @@ export class NameTree extends objects.PDFDictionary implements Iterable<NameTree
   public static LEAF = "leaf";
 
   /** Parent NameTree */
+  // oxlint-disable-next-line eslint/no-unused-private-class-members -- false positive: setValue reads it through a local variable
   private parent?: NameTree;
 
   /**
