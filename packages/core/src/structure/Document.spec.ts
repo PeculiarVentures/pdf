@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { toUint8Array } from "@peculiar/utils";
-import { PDFArray, PDFDictionary, PDFNumeric } from "../objects";
+import { PDFArray, PDFDictionary, PDFNumeric, type PDFStream } from "../objects";
 import { PDFDocument } from "./Document";
 import { XrefStructure } from "./XrefStructure";
 import { PDFDocumentObjectTypes } from "./DocumentObject";
@@ -13,6 +13,21 @@ describe("Document", () => {
       const pdf = ["%PDF-1.2", "% comment", "1 0 obj", "3", "endobj", "xref", "0 2", "0000000000 65535 f ", "0000000019 00000 n ", "trailer", "<<>>", "startxref", "36", "%%EOF", ""].join("\n");
 
       const _doc = await PDFDocument.fromPDF(pdf);
+    });
+
+    it("Stream with indirect Length", async () => {
+      const objects = ["1 0 obj\n<</Length 2 0 R>>\nstream\n123\r\nendstream\nendobj\n", "2 0 obj\n4\nendobj\n"];
+      let pdf = "%PDF-1.2\n";
+      let xref = "xref\n0 3\n0000000000 65535 f \n";
+      for (const object of objects) {
+        xref += `${pdf.length.toString().padStart(10, "0")} 00000 n \n`;
+        pdf += object;
+      }
+      pdf += `${xref}trailer\n<</Size 3>>\nstartxref\n${pdf.length}\n%%EOF\n`;
+
+      const doc = await PDFDocument.fromPDF(pdf);
+      const stream = doc.getObject(1).value as PDFStream;
+      expect(Buffer.from(stream.stream).toString()).toBe("123\r");
     });
   });
 

@@ -51,6 +51,32 @@ endstream`,
         expect(parsedItem.stream.length).toBe(o);
       });
     });
+
+    describe("end of data", () => {
+      const vector: [string, string, string][] = [
+        ["data ends with CR", "<</Length 4>>\nstream\n123\r\nendstream", "123\r"],
+        ["data ends with LF", "<</Length 4>>\nstream\n123\n\nendstream", "123\n"],
+        ["data ends with CRLF", "<</Length 5>>\nstream\n123\r\n\r\nendstream", "123\r\n"],
+        ["data contains 'endstream'", "<</Length 13>>\nstream\na\nendstream b\nendstream", "a\nendstream b"],
+        ["no end of line after the data", "<</Length 3>>\nstream\n123endstream", "123"],
+        ["Length is too small", "<</Length 2>>\nstream\n1234\nendstream", "1234"],
+        ["Length is too big", "<</Length 100>>\nstream\n1234\r\nendstream", "1234"],
+        ["Length is negative", "<</Length -5>>\nstream\n1234\nendstream", "1234"],
+      ];
+      it.each(vector)("%s", (_, pdf, data) => {
+        const parsedItem = PDFStream.fromPDF(pdf);
+        expect(Buffer.from(parsedItem.stream).toString()).toBe(data);
+        expect(parsedItem.view.length).toBe(pdf.length);
+      });
+
+      it("round trip of every last byte", () => {
+        for (let i = 0; i < 256; i++) {
+          const data = new Uint8Array([1, 2, 3, i]);
+          const parsedItem = PDFStream.fromPDF(new PDFStream(data).toPDF());
+          expect(parsedItem.stream).toEqual(data);
+        }
+      });
+    });
   });
 
   describe("toPDF", () => {
