@@ -72,7 +72,10 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
     if (view[keyword] === 0x0a) {
       keyword++;
     }
-    if (length >= 0 && endStreamChars.every((c, i) => c === view[keyword + i])) {
+    // Some writers also count the end of line before 'endstream'. It is not part of the data.
+    const lastByte = length > 0 ? view[end - 1] : undefined;
+    const countsEndOfLine = keyword === end && (lastByte === 0x0a || lastByte === 0x0d);
+    if (length >= 0 && !countsEndOfLine && endStreamChars.every((c, i) => c === view[keyword + i])) {
       return end;
     }
 
