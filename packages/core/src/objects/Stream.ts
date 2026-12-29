@@ -55,6 +55,43 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
     }
   }
 
+  /**
+   * Returns position of the first byte after the stream data
+   * @param reader Reader positioned at the first byte of the stream data
+   * @param length Value of the `Length` field
+   */
+  private static findEndOfData(reader: ViewReader, length: number): number {
+    const view = reader.view;
+
+    // Use Length if the 'endstream' keyword follows the data. Otherwise Length is wrong.
+    const end = reader.position + length;
+    let keyword = end;
+    if (view[keyword] === 0x0d) {
+      keyword++;
+    }
+    if (view[keyword] === 0x0a) {
+      keyword++;
+    }
+    // Some writers also count the end of line before 'endstream'. It is not part of the data.
+    const lastByte = length > 0 ? view[end - 1] : undefined;
+    const countsEndOfLine = keyword === end && (lastByte === 0x0a || lastByte === 0x0d);
+    if (length >= 0 && !countsEndOfLine && endStreamChars.every((c, i) => c === view[keyword + i])) {
+      return end;
+    }
+
+    const position = reader.findIndex("endstream");
+    if (position === -1) {
+      throw new ParsingError("Cannot find 'endstream' keyword");
+    }
+    if (view[position - 2] === 0x0d && view[position - 1] === 0x0a) {
+      return position - 2;
+    } else if (view[position - 1] === 0x0a || view[position - 1] === 0x0d) {
+      return position - 1;
+    }
+
+    throw new ParsingError("Wrong end of line (must be \\r\\n or \\n)");
+  }
+
   @PDFDictionaryField({
     name: "Length",
     type: PDFNumeric,
@@ -168,17 +205,7 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
     PDFStream.skipEndOfLine(reader);
     const startPosition = reader.position;
 
-    let endStreamPosition = reader.findIndex("endstream");
-    if (endStreamPosition === -1) {
-      throw new ParsingError("Cannot find 'endstream' keyword");
-    }
-    if (reader.view[endStreamPosition - 2] === 0x0d && reader.view[endStreamPosition - 1] === 0x0a) {
-      endStreamPosition -= 2;
-    } else if (reader.view[endStreamPosition - 1] === 0x0a || reader.view[endStreamPosition - 1] === 0x0d) {
-      endStreamPosition -= 1;
-    } else {
-      throw new ParsingError("Wrong end of line (must be \\r\\n or \\n)");
-    }
+    const endStreamPosition = PDFStream.findEndOfData(reader, length.value);
     this.stream = reader.view.subarray(startPosition, endStreamPosition);
     reader.position = endStreamPosition;
 
