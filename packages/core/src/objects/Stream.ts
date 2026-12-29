@@ -64,7 +64,8 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
     const view = reader.view;
 
     // Use Length if the 'endstream' keyword follows the data. Otherwise Length is wrong.
-    const end = reader.position + length;
+    const start = reader.position;
+    const end = start + length;
     let keyword = end;
     if (view[keyword] === 0x0d) {
       keyword++;
@@ -72,11 +73,16 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
     if (view[keyword] === 0x0a) {
       keyword++;
     }
-    // Some writers also count the end of line before 'endstream'. It is not part of the data.
-    const lastByte = length > 0 ? view[end - 1] : undefined;
-    const countsEndOfLine = keyword === end && (lastByte === 0x0a || lastByte === 0x0d);
-    if (length >= 0 && !countsEndOfLine && endStreamChars.every((c, i) => c === view[keyword + i])) {
-      return end;
+    if (length >= 0 && endStreamChars.every((c, i) => c === view[keyword + i])) {
+      if (keyword > end || end === start) {
+        return end;
+      }
+      // Some writers also count the end of line before 'endstream'. It is not part of the data.
+      if (end - start > 1 && view[end - 2] === 0x0d && view[end - 1] === 0x0a) {
+        return end - 2;
+      }
+
+      return view[end - 1] === 0x0a || view[end - 1] === 0x0d ? end - 1 : end;
     }
 
     const position = reader.findIndex("endstream");
@@ -176,9 +182,27 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
     }
   }
 
+  /**
+   * Sets the `Length` field to the size of the stream data
+   */
+  protected updateLength(): void {
+    const length = this.items.get("Length");
+    if (length instanceof PDFNumeric && !length.isIndirect()) {
+      length.value = this.stream.length;
+
+      return;
+    }
+
+    // An indirect Length can belong to a saved update, or to another stream too. Don't change it, use a direct value.
+    const direct = new PDFNumeric(this.stream.length);
+    direct.documentUpdate = this.documentUpdate;
+    direct.ownerElement = this;
+    this.items.set("Length", direct);
+  }
+
   protected override onWritePDF(writer: ViewWriter): void {
     if (this.length.value !== this.stream.length) {
-      this.length.value = this.stream.length;
+      this.updateLength();
     }
 
     super.onWritePDF(writer);
@@ -266,7 +290,7 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
     for (const filter of filters) {
       const view = filter.encodeSync(this.stream);
       this.stream = new Uint8Array(view);
-      this.length.value = this.stream.length;
+      this.updateLength();
     }
 
     if (filters.find((f) => f.name === "Crypt")) {
@@ -308,7 +332,7 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
     for (const filter of filters) {
       const view = await filter.encode(this.stream);
       this.stream = new Uint8Array(view);
-      this.length.value = this.stream.length;
+      this.updateLength();
     }
 
     if (filters.find((f) => f.name === "Crypt")) {
@@ -323,7 +347,7 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
         // stream dictionary shall not be encrypted. It shall not have a Filter entry that specifies a Crypt filter
         const encryptedText = await this.encryptAsync();
         this.stream = toUint8Array(encryptedText);
-        this.length.value = this.stream.length;
+        this.updateLength();
       }
     }
     this.encrypted = true;
@@ -466,7 +490,7 @@ export class PDFStream extends PDFDictionary implements EncryptionObject {
 
   public override clear(streamOnly = false): void {
     this.stream = PDFStream.DEFAULT_STREAM;
-    this.length.value = 0;
+    this.updateLength();
 
     if (!streamOnly) {
       super.clear();

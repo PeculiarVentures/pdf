@@ -154,7 +154,7 @@ export class CompressedObject extends PDFStream {
     this.first = headerWriter.length;
 
     this.stream = writer.toUint8Array();
-    this.length.value = this.stream.length;
+    this.updateLength();
 
     return super.encode();
   }

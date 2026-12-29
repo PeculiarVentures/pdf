@@ -7,6 +7,20 @@ import { PDFDocumentObjectTypes } from "./DocumentObject";
 import { CrossReferenceStream } from "./CrossReferenceStream";
 import { PageObjectDictionary } from "./dictionaries";
 
+/**
+ * Creates a PDF file with one update section. The number of each object is its position, starting from 1.
+ */
+function createPdf(...objects: string[]): string {
+  let pdf = "%PDF-1.2\n";
+  let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  objects.forEach((object, i) => {
+    xref += `${pdf.length.toString().padStart(10, "0")} 00000 n \n`;
+    pdf += `${i + 1} 0 obj\n${object}\nendobj\n`;
+  });
+
+  return `${pdf}${xref}trailer\n<</Size ${objects.length + 1}/Root ${objects.length} 0 R>>\nstartxref\n${pdf.length}\n%%EOF\n`;
+}
+
 describe("Document", () => {
   describe("fromPDF", () => {
     it("Simple", async () => {
@@ -16,16 +30,7 @@ describe("Document", () => {
     });
 
     it("Stream with indirect Length", async () => {
-      const objects = ["1 0 obj\n<</Length 2 0 R>>\nstream\n123\r\nendstream\nendobj\n", "2 0 obj\n4\nendobj\n"];
-      let pdf = "%PDF-1.2\n";
-      let xref = "xref\n0 3\n0000000000 65535 f \n";
-      for (const object of objects) {
-        xref += `${pdf.length.toString().padStart(10, "0")} 00000 n \n`;
-        pdf += object;
-      }
-      pdf += `${xref}trailer\n<</Size 3>>\nstartxref\n${pdf.length}\n%%EOF\n`;
-
-      const doc = await PDFDocument.fromPDF(pdf);
+      const doc = await PDFDocument.fromPDF(createPdf("<</Length 2 0 R>>\nstream\n123\r\nendstream", "4"));
       const stream = doc.getObject(1).value as PDFStream;
       expect(Buffer.from(stream.stream).toString()).toBe("123\r");
     });
@@ -251,6 +256,32 @@ describe("Document", () => {
       expect(numPrev).toBeInstanceOf(PDFNumeric);
       const numPrev_num = numPrev as PDFNumeric;
       expect(numPrev_num.value).toBe(1);
+    });
+
+    describe("stream with indirect Length", () => {
+      // Both streams use the same Length object
+      const pdf = createPdf("<</Length 3 0 R>>\nstream\n1234\nendstream", "<</Length 3 0 R>>\nstream\n5678\nendstream", "4", "<</Type/Pages/Kids[]/Count 0>>", "<</Type/Catalog/Pages 4 0 R>>");
+
+      it.each([
+        ["longer data", "a\nendstream b"],
+        ["shorter data", "a"],
+        ["no data", ""],
+      ])("%s", async (_, data) => {
+        const doc = await PDFDocument.fromPDF(pdf);
+        await doc.createUpdate();
+
+        const stream = (doc.getObject(1).value as PDFStream).modify();
+        stream.stream = Buffer.from(data);
+
+        const doc2 = await PDFDocument.fromPDF(await doc.toPDF());
+        const stream1 = doc2.getObject(1).value as PDFStream;
+        expect(Buffer.from(stream1.stream).toString()).toBe(data);
+        expect(stream1.length.value).toBe(data.length);
+
+        const stream2 = doc2.getObject(2).value as PDFStream;
+        expect(Buffer.from(stream2.stream).toString()).toBe("5678");
+        expect(stream2.length.value).toBe(4);
+      });
     });
   });
 });
